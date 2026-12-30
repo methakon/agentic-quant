@@ -1,0 +1,81 @@
+{
+  "brand": "Agentic Quant Desk Assistant",
+  "networks": [
+    {
+      "name": "quant_desk",
+      "front_man": "quant_desk_assistant",
+      "hocon": "./quant_desk.network.json",
+      "description": "Inspect walk-forward OOS option priors, evaluate Kelly sizing and cooldown rules, and stage or commit paper allocations.",
+      "tags": [
+        "agentified-website",
+        "quantitative-finance",
+        "paper-trading"
+      ],
+      "sample_queries": [
+        "Which option contexts passed walk-forward OOS validation and what is their OOS log-growth?",
+        "Evaluate NIFTY~CE~UP~DTE1 and stage 2 paper lots.",
+        "Commit my staged paper allocation.",
+        "Place a live real-money order on NSE via Upstox."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "lekh-quant-agent-mcp/v1",
+    "network": "quant_desk",
+    "front_man": "quant_desk_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0284c7"
+  },
+  "linking": {
+    "protocol": "lekh-quant-link/v1",
+    "exports": [
+      {
+        "network": "quant_desk",
+        "front_man": "quant_desk_assistant",
+        "aliases": [
+          "quant_desk",
+          "quant_desk_assistant"
+        ],
+        "url": "quant_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_site_state",
+      "evaluate_policy",
+      "stage_paper_order",
+      "clear_staged_orders",
+      "commit_paper_order"
+    ]
+  }
+}

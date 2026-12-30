@@ -1,0 +1,18 @@
+{
+  "protocol": "lekh-quant-link/v1",
+  "exports": [
+    {
+      "network": "quant_desk",
+      "front_man": "quant_desk_assistant",
+      "aliases": [
+        "quant_desk",
+        "quant_desk_assistant"
+      ],
+      "url": "quant_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

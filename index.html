@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agentic Quant Desk — Open Agentic Web</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="module" src="script.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <main class="wrap">
+    <div class="eyebrow">Open Agentic Web Challenge &bull; Worldwide Agentic Web MVP 0.3</div>
+    <h1>Agentic Quant Desk (<code>cpp-trading-agent</code>)</h1>
+    <p class="sub">
+      Browser-native multi-agent options risk desk backed by chronological walk-forward OOS validation,
+      30-minute cooldown recovery, and fee-aware Kelly log-wealth sizing.
+    </p>
+
+    <div class="stats">
+      <div class="stat"><span>Available Paper Funds</span><strong id="fundsVal">₹100000.00</strong></div>
+      <div class="stat"><span>Blotter Version</span><strong id="verVal">v1</strong></div>
+      <div class="stat"><span>Execution Mode</span><strong>PAPER SANDBOX ONLY</strong></div>
+    </div>
+
+    <section class="card">
+      <h2>Pre-Trained Option Contexts (240 Bootstrap Episodes)</h2>
+      <table>
+        <thead>
+          <tr><th>Context</th><th>Samples</th><th>OOS Trades</th><th>OOS Log-Growth</th><th>Status</th><th>Action</th></tr>
+        </thead>
+        <tbody id="priorsBody"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Policy Evaluator &amp; Paper Order Blotter</h2>
+      <div class="row">
+        <div>
+          <label for="ctxSelect">Option Context</label>
+          <select id="ctxSelect"></select>
+        </div>
+        <div>
+          <label for="cdInput">Cooldown Elapsed (min)</label>
+          <input id="cdInput" type="number" value="35" min="0" />
+        </div>
+        <div>
+          <label for="lotsInput">Lots (25 qty/lot)</label>
+          <input id="lotsInput" type="number" value="1" min="1" max="100" />
+        </div>
+        <button id="btnEval" class="sec" type="button">Evaluate Policy</button>
+        <button id="btnStage" type="button">Stage Paper Order</button>
+        <button id="btnClear" class="sec" type="button">Clear Staged</button>
+        <button id="btnCommit" class="go" type="button">Commit Paper Allocation</button>
+      </div>
+      <pre id="evalBox">Evaluating...</pre>
+      <table style="margin-top:14px">
+        <thead><tr><th>ID / Batch</th><th>Context</th><th>Quantity</th><th>Commitment</th><th>Status</th></tr></thead>
+        <tbody id="blotterBody"></tbody>
+      </table>
+    </section>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask Agentic Quant Desk</h2>
+      <p>Inspect walk-forward OOS metrics, evaluate option contexts, stage reversible paper orders, or commit allocations with your confirmation.</p>
+      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
