@@ -2,7 +2,18 @@
 
 **Built for the Cognizant Open Agentic Web Challenge (`cognizant-agenticweb.devpost.com`)**
 
-A **paper-trading-only**, browser-executed **two-agent Open Agentic Website** conforming to the [`cognizant-ai-labs/agentic-web`](https://github.com/cognizant-ai-labs/agentic-web) Minimum Viable Specification (`7d00d2b`, Stage 1 `Result: PASS`, zero `FAIL`s). Visitors bring their own LLM key (Mozilla Otari or OpenRouter BYOK — zero publisher-funded API cost) while enjoying an instant zero-key quantitative workbench.
+- **Live Demo (HTTPS):** https://methakon.github.io/agentic-quant/
+- **Network Manifest:** https://methakon.github.io/agentic-quant/quant_desk.network.json
+- **Agent Manifest:** https://methakon.github.io/agentic-quant/agent-manifest.json
+- **Source Code:** https://github.com/methakon/agentic-quant
+
+A **paper-trading-only**, browser-executed **two-agent Open Agentic Website** conforming to the [`cognizant-ai-labs/agentic-web`](https://github.com/cognizant-ai-labs/agentic-web) Minimum Viable Specification (`7d00d2b`). Live HTTPS Stage 1 conformance (`--scripted-only`): **`Result: PASS`** (`S1, S2, M1–M5, L1, N1–N12, F1, R1, P1, P3, P4, P6` — zero warnings/errors).
+
+## Quickstart (Free, No Credit Card Needed)
+1. Open **https://methakon.github.io/agentic-quant/** — the zero-key SVG analytics workbench, Policy Evaluator, and SHA-256 Audit Ledger work instantly.
+2. Scroll to **Ask Agentic Quant Desk** → open **`⚙ AI model settings`**.
+3. Click **`Connect with OpenRouter`** to sign in and auto-configure the free **`google/gemma-4-31b-it:free`** model (20 req/min, 50 req/day, `$0`), **or** paste your own Mozilla Otari / OpenAI-compatible key.
+4. Click any 1-click sample prompt chip to watch `quant_desk_assistant` delegate risk checks to `policy_risk_analyst`, stage paper lots, or open the mandatory confirmation dialog before committing.
 
 > **PAPER SANDBOX ONLY:** This site simulates options paper allocations strictly inside the browser. It does **not** place real-money orders, connect to live brokers, or store API keys server-side.
 
