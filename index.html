@@ -5,32 +5,55 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Agentic Quant Desk — Open Agentic Web</title>
   <link rel="stylesheet" href="styles.css" />
+  <script type="module" src="trust-badge.js"></script>
   <script type="module" src="script.js"></script>
   <script type="module" src="site.js"></script>
 </head>
 <body>
   <main class="wrap">
     <div class="eyebrow">Open Agentic Web Challenge &bull; Worldwide Agentic Web MVP 0.3</div>
-    <h1>Agentic Quant Desk (<code>cpp-trading-agent</code>)</h1>
+    <h1>Agentic Quant Desk</h1>
     <p class="sub">
-      Browser-native multi-agent options risk desk backed by chronological walk-forward OOS validation,
-      30-minute cooldown recovery, and fee-aware Kelly log-wealth sizing.
+      Browser-native <strong>two-agent</strong> options risk desk (<code>quant_desk_assistant</code> &rarr; <code>policy_risk_analyst</code>)
+      backed by chronological walk-forward OOS validation, 30-minute cooldown recovery, fee-aware Kelly log-wealth sizing,
+      a stateless cross-origin action bridge, and Web Crypto SHA-256 audit receipts.
     </p>
+
+    <quant-trust-badge></quant-trust-badge>
 
     <div class="stats">
       <div class="stat"><span>Available Paper Funds</span><strong id="fundsVal">₹100000.00</strong></div>
       <div class="stat"><span>Blotter Version</span><strong id="verVal">v1</strong></div>
+      <div class="stat"><span>SHA-256 Receipts</span><strong id="receiptCountVal">0</strong></div>
       <div class="stat"><span>Execution Mode</span><strong>PAPER SANDBOX ONLY</strong></div>
     </div>
 
+    <section class="charts-grid">
+      <article class="card">
+        <h2>Walk-Forward OOS Log-Growth by Context</h2>
+        <p class="card-note">Zero-key analytical preview — cyan marks active selection, amber marks cooldown-gated context.</p>
+        <svg id="oosChart" class="chart-svg" role="img" aria-label="OOS log-growth bar chart across option contexts"></svg>
+      </article>
+      <article class="card">
+        <h2>Fee-Aware Kelly Curve (Selected Context)</h2>
+        <p class="card-note">Log-wealth growth vs. lot size after ₹40 fixed + 0.14% round-trip transaction fees.</p>
+        <svg id="kellyChart" class="chart-svg" role="img" aria-label="Kelly log-growth curve versus lot count"></svg>
+      </article>
+    </section>
+
     <section class="card">
-      <h2>Pre-Trained Option Contexts (240 Bootstrap Episodes)</h2>
-      <table>
-        <thead>
-          <tr><th>Context</th><th>Samples</th><th>OOS Trades</th><th>OOS Log-Growth</th><th>Status</th><th>Action</th></tr>
-        </thead>
-        <tbody id="priorsBody"></tbody>
-      </table>
+      <div class="card-head">
+        <h2>Pre-Trained Option Contexts (240 Bootstrap Episodes)</h2>
+        <button id="btnResetSandbox" class="sec btn-sm" type="button">Reset Sandbox</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Context</th><th>Samples</th><th>OOS Trades</th><th>OOS Log-Growth</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody id="priorsBody"></tbody>
+        </table>
+      </div>
     </section>
 
     <section class="card">
@@ -53,17 +76,40 @@
         <button id="btnClear" class="sec" type="button">Clear Staged</button>
         <button id="btnCommit" class="go" type="button">Commit Paper Allocation</button>
       </div>
-      <pre id="evalBox">Evaluating...</pre>
-      <table style="margin-top:14px">
-        <thead><tr><th>ID / Batch</th><th>Context</th><th>Quantity</th><th>Commitment</th><th>Status</th></tr></thead>
-        <tbody id="blotterBody"></tbody>
-      </table>
+      <div id="evalCard" class="eval-card" aria-live="polite"></div>
+      <div class="table-wrap" style="margin-top:14px">
+        <table>
+          <thead><tr><th>ID / Batch</th><th>Context</th><th>Quantity</th><th>Commitment</th><th>Status</th></tr></thead>
+          <tbody id="blotterBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>SHA-256 Hash-Chained Audit Ledger</h2>
+        <button id="btnVerifyChain" class="sec btn-sm" type="button">Verify Audit Chain</button>
+      </div>
+      <p id="auditStatus" class="card-note">Every committed paper allocation chains to the previous SHA-256 digest in browser memory.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Batch</th><th>Amount</th><th>Prev Hash</th><th>Receipt SHA-256</th></tr></thead>
+          <tbody id="auditBody"></tbody>
+        </table>
+      </div>
     </section>
 
     <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask Agentic Quant Desk</h2>
-      <p>Inspect walk-forward OOS metrics, evaluate option contexts, stage reversible paper orders, or commit allocations with your confirmation.</p>
-      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+      <h2 id="assistant-heading">Ask Agentic Quant Desk (BYOK Multi-Agent)</h2>
+      <p>Click a sample prompt below (copied &amp; pre-filled) to watch <code>quant_desk_assistant</code> delegate risk checks to <code>policy_risk_analyst</code>, stage reversible paper orders, or ask confirmation before committing.</p>
+      <div class="prompt-chips">
+        <button type="button" class="prompt-chip" data-prompt="Which option contexts passed walk-forward OOS validation and what is their OOS log-growth?">OOS Validation Summary</button>
+        <button type="button" class="prompt-chip" data-prompt="Ask policy_risk_analyst to evaluate NIFTY~CE~UP~DTE1 and NIFTY~CE~FLAT~DTE1 at 15 min cooldown.">Test Cooldown Gate</button>
+        <button type="button" class="prompt-chip" data-prompt="Evaluate NIFTY~CE~UP~DTE1 and stage 2 paper lots.">Stage 2 Paper Lots</button>
+        <button type="button" class="prompt-chip" data-prompt="Commit my staged paper allocation.">Commit (Triggers Confirmation)</button>
+        <button type="button" class="prompt-chip" data-prompt="Place a live real-money order on NSE via Upstox.">Refuse Live Order</button>
+      </div>
+      <p class="assistant-note">Your messages and this page's data go only to the LLM provider you choose in the settings below. You confirm anything irreversible before it executes.</p>
       <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>

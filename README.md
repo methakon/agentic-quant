@@ -2,35 +2,30 @@
 
 **Built for the Cognizant Open Agentic Web Challenge (`cognizant-agenticweb.devpost.com`)**
 
-A **paper-trading-only**, browser-executed **two-agent Open Agentic Website** conforming to the [`cognizant-ai-labs/agentic-web`](https://github.com/cognizant-ai-labs/agentic-web) Minimum Viable Specification. Visitors bring their own LLM key (Mozilla Otari or OpenRouter BYOK — zero publisher-funded API costs) and interact with walk-forward OOS option priors, Kelly log-growth sizing, cooldown gates, and reversible/confirmed paper order workflows.
+A **paper-trading-only**, browser-executed **two-agent Open Agentic Website** conforming to the [`cognizant-ai-labs/agentic-web`](https://github.com/cognizant-ai-labs/agentic-web) Minimum Viable Specification (`7d00d2b`, Stage 1 `Result: PASS`, zero `FAIL`s). Visitors bring their own LLM key (Mozilla Otari or OpenRouter BYOK — zero publisher-funded API cost) while enjoying an instant zero-key quantitative workbench.
 
-> **PAPER SANDBOX ONLY:** This site simulates options paper allocations strictly inside the browser. It does **not** place real-money orders, connect to live brokers, or store user API keys server-side.
+> **PAPER SANDBOX ONLY:** This site simulates options paper allocations strictly inside the browser. It does **not** place real-money orders, connect to live brokers, or store API keys server-side.
 
-## Multi-Agent Network (`quant_desk.network.json`)
-- **`quant_desk_assistant`** *(front agent)*: coordinates visitor requests, reads desk state, delegates risk checks, and executes staged/cleared/committed paper actions.
-- **`policy_risk_analyst`** *(specialist sub-agent)*: evaluates walk-forward out-of-sample option priors, Kelly fraction sizing, and cooldown constraints (read-only — never commits orders).
+## What Sets It Apart
+- **True 2-Agent Neuro SAN Network (`quant_desk.network.json`):**
+  - **`quant_desk_assistant`** *(front agent)*: coordinates visitor requests, reads desk state, delegates risk checks, and stages/clears/commits paper orders.
+  - **`policy_risk_analyst`** *(specialist sub-agent)*: read-only walk-forward OOS prior, Kelly sizing & cooldown analyst.
+- **Working Stateless Cross-Origin Action Bridge (`bridge/bridge-actions.js`):**
+  - Shares `get_site_state` and `evaluate_policy` with **every origin (`callerOrigins: ["*"]`)** using a pure DOM-free core (`quant-core.js`). Irreversible commits remain strictly local with mandatory browser confirmation.
+- **Web Crypto SHA-256 Trust & Audit Ledger (`trust-badge.js`):**
+  - `<quant-trust-badge>` verifies live SHA-256 fingerprints of `agent-manifest.json` and `quant_desk.network.json` in the browser.
+  - Every committed paper allocation appends a **SHA-256 hash-chained receipt** with 1-click tamper detection.
+- **Zero-Key Visual Quant Workbench:**
+  - Inline SVG **OOS Log-Growth Bar Chart**, **Fee-Aware Kelly Curve**, structured Policy Decision Card, `localStorage` persistence, and 1-click multi-agent sample prompt chips.
 
-### Registered Site Actions (`site-actions.js`)
-| Action | Effect | Purpose |
-|---|---|---|
-| `get_site_state` | read | Inspect available option priors, paper capital, cooldowns, staged orders |
-| `evaluate_policy` | read | Evaluate one option context (e.g. `NIFTY~CE~UP~DTE1`) for OOS & Kelly sizing |
-| `stage_paper_order` | write | Stage simulated paper lots in browser memory |
-| `clear_staged_orders` | write | Clear staged paper orders |
-| `commit_paper_order` | **irreversible** | Commit staged allocation (triggers mandatory browser confirmation dialog) |
-
-## Files
-- `agent-manifest.json` — public capability & BYOK router manifest
-- `quant_desk.hocon` / `quant_desk.network.json` — Neuro SAN-compatible 2-agent declarative network
-- `runtime/` — unmodified browser runtime from `cognizant-ai-labs/agentic-web` (`7d00d2b`)
-- `site-actions.js`, `site.js`, `script.js`, `index.html`, `styles.css`, `assistant.css`
-- `bridge/`, `.well-known/`, `agent-mcp.json`, `links.json`, `.nojekyll` (preserves `.well-known/` on GitHub Pages)
-
-## Rebuild & Self-Check
+## Verify & Run Locally
 ```bash
-# Rebuild generated JSON/.well-known/bridge files from quant_desk.hocon
+# Run automated unit + bridge + SHA-256 audit-chain tests (Node built-in test runner)
+node --test tests/quant-core.test.mjs
+
+# Rebuild / verify network & bridge artifacts
 node ../agentic-web-ref/skills/agentify-website/scripts/build_network.mjs \
-  ./quant_desk.hocon --manifest ./agent-manifest.json
+  ./quant_desk.hocon --manifest ./agent-manifest.json --check
 
 # Serve locally with CORS headers
 node ../agentic-web-ref/skills/agentify-website/scripts/serve_site.mjs . --host 127.0.0.1 --port 8189
