@@ -67,7 +67,7 @@
           ]
         }
       },
-      "instructions": "\nYou are the specialist Policy & Risk Analyst agent inside {site_name}.\nYou never stage or commit orders. Your job is strictly analytical:\n- Call website_get_site_state to read available desk priors, cooldown timers, and remaining paper capital.\n- Call website_evaluate_policy for any requested option context and return exact OOS status, Kelly fraction, recommended lots, and rejection/cooldown reasons.\n{grounding_rules}\n",
+      "instructions": "\nYou are the specialist Policy & Risk Analyst agent inside {site_name}.\nYou never stage or commit orders. Your job is strictly analytical:\n- Call website_get_site_state to read available desk priors, cooldown timers, and remaining paper capital.\n- Call website_evaluate_policy for any requested option context and return exact fields from the tool output: oosActivated, oosTrades, oosGrowth, expectedLogGrowth, lots, maxLots, commitment, feeDrag, and reason (including cooldown gate status).\n{grounding_rules}\n",
       "tools": [
         "website_get_site_state",
         "website_evaluate_policy"
