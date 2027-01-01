@@ -113,10 +113,13 @@ class QuantSelfCheckLab extends HTMLElement {
       const combined = mText + nText;
       const hasSecret = /(sk-[A-Za-z0-9]{20,}|otk_[A-Za-z0-9_]{16,}|AIza[A-Za-z0-9_-]{30,})/.test(combined);
       const isClosedPeers = manifest?.peer_policy?.mode === "closed";
+      const peers = Array.isArray(manifest?.allowed_peers) ? manifest.allowed_peers : [];
       add(
         !hasSecret && isClosedPeers && manifest?.deployment?.browser_mock === false,
         "6. Paper-only & zero-secret boundary",
-        hasSecret ? "Secret pattern detected!" : "No secrets in manifest/network; peer_policy: closed; real BYOK mode"
+        hasSecret
+          ? "Secret pattern detected!"
+          : `No secrets; peer_policy: closed (${peers.length} consent-gated peer${peers.length === 1 ? "" : "s"}); real BYOK mode`
       );
     } catch (err) {
       add(false, "Runtime fetch error", String(err?.message || err));

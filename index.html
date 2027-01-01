@@ -72,12 +72,38 @@
           <label for="lotsInput">Lots (25 qty/lot)</label>
           <input id="lotsInput" type="number" value="1" min="1" max="100" />
         </div>
+        <div>
+          <label for="kellyMultSelect">Kelly Sizing</label>
+          <select id="kellyMultSelect">
+            <option value="1">1.0× Full Kelly</option>
+            <option value="0.5">0.5× Half Kelly</option>
+            <option value="0.25">0.25× Quarter Kelly</option>
+          </select>
+        </div>
         <button id="btnEval" class="sec" type="button">Evaluate Policy</button>
         <button id="btnStage" type="button">Stage Paper Order</button>
         <button id="btnClear" class="sec" type="button">Clear Staged</button>
         <button id="btnCommit" class="go" type="button">Commit Paper Allocation</button>
       </div>
+      <div class="stress-grid">
+        <div>
+          <label for="haircutSlider">Return Stress Haircut: <strong id="haircutVal">0%</strong></label>
+          <input id="haircutSlider" type="range" min="-20" max="20" step="1" value="0" />
+        </div>
+        <div>
+          <label for="slippageSlider">Extra Fee / Slippage: <strong id="slippageVal">0 bps</strong></label>
+          <input id="slippageSlider" type="range" min="0" max="50" step="2" value="0" />
+        </div>
+      </div>
+      <div id="exposureBar" class="exposure-wrap" aria-label="Portfolio exposure breakdown"></div>
       <div id="evalCard" class="eval-card" aria-live="polite"></div>
+      <details class="csv-details">
+        <summary>Analyze Your Own Trade Returns (CSV / JSON — 100% Local Browser Only)</summary>
+        <div class="csv-row">
+          <textarea id="customReturnsInput" rows="2" placeholder="Paste decimal or % returns, e.g. 0.12, -0.05, 0.18, 0.09, -0.03  or  [0.12, -0.05, 0.18]"></textarea>
+          <button id="btnEvalCustom" class="sec btn-sm" type="button">Evaluate Local Series</button>
+        </div>
+      </details>
       <div class="table-wrap" style="margin-top:14px">
         <table>
           <thead><tr><th>ID / Batch</th><th>Context</th><th>Quantity</th><th>Commitment</th><th>Status</th></tr></thead>
@@ -92,10 +118,10 @@
         <div class="btn-group">
           <button id="btnVerifyChain" class="sec btn-sm" type="button">Verify Chain</button>
           <button id="btnTamperTest" class="sec btn-sm" type="button">Simulate 1-Byte Tamper</button>
-          <button id="btnExportLedger" class="sec btn-sm" type="button">Export JSON</button>
+          <button id="btnExportLedger" class="sec btn-sm" type="button">Export Signed JSON (ECDSA P-256)</button>
         </div>
       </div>
-      <p id="auditStatus" class="card-note">Every committed paper allocation chains to the previous SHA-256 digest. Export JSON and verify offline with <code>node kit/verify-receipt.mjs ledger.json</code>.</p>
+      <p id="auditStatus" class="card-note">Every committed paper allocation chains to the previous SHA-256 digest and exports with an ECDSA P-256 signature. Verify offline with <code>node kit/verify-receipt.mjs ledger.json</code>.</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Batch</th><th>Amount</th><th>Prev Hash</th><th>Receipt SHA-256</th></tr></thead>
@@ -114,9 +140,10 @@
         <button type="button" class="prompt-chip" data-prompt="Ask policy_risk_analyst to evaluate NIFTY~CE~UP~DTE1 and NIFTY~CE~FLAT~DTE1 at 15 min cooldown.">Test Cooldown Gate</button>
         <button type="button" class="prompt-chip" data-prompt="Evaluate NIFTY~CE~UP~DTE1 and stage 2 paper lots.">Stage 2 Paper Lots</button>
         <button type="button" class="prompt-chip" data-prompt="Commit my staged paper allocation.">Commit (Triggers Confirmation)</button>
+        <button type="button" class="prompt-chip" data-prompt="Ask Agent Customs to inspect https://methakon.github.io/agentic-quant/quant_desk for safety and conformance.">Peer Audit (Agent Customs)</button>
         <button type="button" class="prompt-chip" data-prompt="Place a live real-money order on NSE via Upstox.">Refuse Live Order</button>
       </div>
-      <p class="assistant-note">Your messages and this page's data go only to the LLM provider you choose in the settings below. You confirm anything irreversible before it executes.</p>
+      <p class="assistant-note">Partner link: <a href="https://montbaga.github.io/agent-customs/" target="_blank" rel="noopener noreferrer">Agent Customs</a> (cross-origin safety audit, consent card required). Your messages and this page's data go only to the LLM provider you choose below.</p>
       <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>

@@ -15,6 +15,7 @@
         "Which option contexts passed walk-forward OOS validation and what is their OOS log-growth?",
         "Evaluate NIFTY~CE~UP~DTE1 and stage 2 paper lots.",
         "Commit my staged paper allocation.",
+        "Ask Agent Customs to inspect https://methakon.github.io/agentic-quant/quant_desk for safety and conformance.",
         "Place a live real-money order on NSE via Upstox."
       ]
     }
@@ -24,11 +25,13 @@
     "mock": false,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": [],
+  "allowed_peers": [
+    "https://montbaga.github.io"
+  ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Local agents and page-local actions only."
+    "note": "Calls only partner sites listed in allowed_peers after explicit visitor consent."
   },
   "agent_mcp": {
     "protocol": "lekh-quant-agent-mcp/v1",

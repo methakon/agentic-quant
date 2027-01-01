@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run unit, bridge, crypto & CLI verifier tests
+        run: node --test tests/quant-core.test.mjs
+
+      - name: Syntax check ES modules
+        run: |
+          for f in quant-core.js trust-badge.js self-check-lab.js script.js site.js site-actions.js bridge/bridge-actions.js kit/verify-receipt.mjs; do
+            node --check "$f"
+          done
+
+      - name: Validate published JSON files
+        run: |
+          node -e '
+            const fs = require("fs");
+            for (const f of ["agent-manifest.json", "quant_desk.network.json", "links.json", "agent-mcp.json", ".well-known/lekh-quant.json", ".well-known/lekh-quant-agent.json", "bridge/agent-manifest.json"]) {
+              JSON.parse(fs.readFileSync(f, "utf8"));
+            }
+            console.log("All JSON manifests valid");
+          '
+
+      - name: Secret scan
+        run: |
+          if grep -rnE "(sk-[A-Za-z0-9]{20,}|otk_[A-Za-z0-9_]{16,}|AIza[A-Za-z0-9_-]{30,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})" . --exclude-dir=.git --exclude-dir=.github; then
+            echo "ERROR: Potential secret detected!"
+            exit 1
+          fi
+          echo "CLEAN: no secrets detected"

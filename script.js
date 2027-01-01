@@ -6,11 +6,16 @@
 import {
   CONTEXT_PRIORS,
   GENESIS_HASH,
+  PARTNER_AGENT_CUSTOMS_URL,
   computeKellyCurve,
   computeReceiptHash,
   evaluateContext,
+  evaluateCustomSeries,
   findContext,
+  generateAuditSigningKeyPair,
+  parseCustomReturns,
   publicContexts,
+  signAuditTip,
   verifyAuditChain,
 } from "./quant-core.js";
 
@@ -22,12 +27,30 @@ class QuantDeskPage {
     this.availableFunds = 100000.0;
     this.selectedContext = "NIFTY~CE~UP~DTE1";
     this.elapsedCooldownMin = 35;
+    this.kellyMultiplier = 1.0;
+    this.returnHaircutPct = 0;
+    this.extraFeeBps = 0;
+    this.customReturns = null;
+    this.signingKeyPair = null;
     this.stagedOrders = [];
     this.committedOrders = [];
     this.auditReceipts = [];
     this.lastChainCheck = null;
     this._restoreState();
-    this.lastEvaluation = evaluateContext(this.selectedContext, this.availableFunds, this.elapsedCooldownMin);
+    this.lastEvaluation = evaluateContext(
+      this.selectedContext,
+      this.availableFunds,
+      this.elapsedCooldownMin,
+      this._policyOpts()
+    );
+  }
+
+  _policyOpts() {
+    return {
+      kellyMultiplier: this.kellyMultiplier,
+      returnHaircutPct: this.returnHaircutPct,
+      extraFeeBps: this.extraFeeBps,
+    };
   }
 
   _persistState() {
@@ -98,6 +121,9 @@ class QuantDeskPage {
       committedOrders: this.committedOrders.map((o) => ({ ...o })),
       auditReceiptCount: this.auditReceipts.length,
       auditTipHash: this.auditReceipts.length ? this.auditReceipts[this.auditReceipts.length - 1].hash : GENESIS_HASH,
+      partners: [
+        { name: "Agent Customs", url: PARTNER_AGENT_CUSTOMS_URL, scope: "Read-only network & safety audit (consent card)" },
+      ],
       unsupportedFeatures: [
         "Live real-money NSE/BSE order routing",
         "Production MySQL or live Upstox/Fyers broker credentials",
@@ -106,14 +132,35 @@ class QuantDeskPage {
   }
 
   evaluatePolicy(contextId, funds = this.availableFunds, elapsedMin = this.elapsedCooldownMin) {
-    const res = evaluateContext(contextId, Number(funds), Number(elapsedMin));
+    const res = evaluateContext(contextId, Number(funds), Number(elapsedMin), this._policyOpts());
     if (!res.ok) return res;
     this.selectedContext = contextId;
+    this.customReturns = null;
     this.elapsedCooldownMin = Number(elapsedMin);
     this.lastEvaluation = res;
     this._persistState();
     this.render();
     return { ok: true, evaluation: res, stateVersion: this.version };
+  }
+
+  setStressParams(kellyMultiplier, returnHaircutPct, extraFeeBps) {
+    this.kellyMultiplier = Number(kellyMultiplier) || 1.0;
+    this.returnHaircutPct = Number(returnHaircutPct) || 0;
+    this.extraFeeBps = Number(extraFeeBps) || 0;
+    this.lastEvaluation = this.customReturns
+      ? evaluateCustomSeries(this.customReturns, this.availableFunds, this.elapsedCooldownMin, this._policyOpts())
+      : evaluateContext(this.selectedContext, this.availableFunds, this.elapsedCooldownMin, this._policyOpts());
+    this.render();
+    return this.lastEvaluation;
+  }
+
+  evaluateLocalCsv(rawText) {
+    const parsed = parseCustomReturns(rawText);
+    if (!parsed.ok) return parsed;
+    this.customReturns = parsed.returns;
+    this.lastEvaluation = evaluateCustomSeries(parsed.returns, this.availableFunds, this.elapsedCooldownMin, this._policyOpts());
+    this.render();
+    return this.lastEvaluation;
   }
 
   stageOrder(contextId, lots, funds = this.availableFunds, elapsedMin = this.elapsedCooldownMin) {
@@ -231,17 +278,33 @@ class QuantDeskPage {
     return this.lastChainCheck;
   }
 
-  exportLedgerPayload() {
-    return {
-      schema: "agentic-quant-audit-ledger/v1",
-      exportedAt: new Date().toISOString(),
+  async exportLedgerPayload() {
+    const exportedAt = new Date().toISOString();
+    const tipHash = this.auditReceipts.length
+      ? this.auditReceipts[this.auditReceipts.length - 1].hash
+      : GENESIS_HASH;
+    const payload = {
+      schema: "agentic-quant-audit-ledger/v2",
+      exportedAt,
       mode: "PAPER_SANDBOX_ONLY",
       genesisHash: GENESIS_HASH,
-      tipHash: this.auditReceipts.length
-        ? this.auditReceipts[this.auditReceipts.length - 1].hash
-        : GENESIS_HASH,
+      tipHash,
       receipts: this.auditReceipts.map((r) => ({ ...r })),
     };
+    if (globalThis.crypto && globalThis.crypto.subtle) {
+      if (!this.signingKeyPair) {
+        this.signingKeyPair = await generateAuditSigningKeyPair();
+      }
+      payload.signatureAlgorithm = "ECDSA-P256-SHA256";
+      payload.publicKeyJwk = this.signingKeyPair.publicKeyJwk;
+      payload.signature = await signAuditTip(
+        this.signingKeyPair.privateKey,
+        tipHash,
+        payload.receipts.length,
+        exportedAt
+      );
+    }
+    return payload;
   }
 
   async simulateTamperCheck() {
@@ -298,8 +361,16 @@ class QuantDeskPage {
     const svg = document.getElementById("kellyChart");
     if (!svg) return;
     const ctx = findContext(this.selectedContext);
-    if (!ctx) return;
-    const pts = computeKellyCurve(this.availableFunds, ctx.premium, ctx.lotSize, ctx.returns, 18);
+    const activeReturns = this.customReturns || ctx?.returns;
+    if (!activeReturns || !ctx) return;
+    const pts = computeKellyCurve(
+      this.availableFunds,
+      ctx.premium,
+      ctx.lotSize,
+      activeReturns,
+      18,
+      this._policyOpts()
+    );
     const w = 520;
     const h = 190;
     const pad = 34;
@@ -339,6 +410,7 @@ class QuantDeskPage {
     const tbl = document.getElementById("priorsBody");
     const blotter = document.getElementById("blotterBody");
     const evalCard = document.getElementById("evalCard");
+    const exposureBar = document.getElementById("exposureBar");
     const auditBody = document.getElementById("auditBody");
     const auditStatus = document.getElementById("auditStatus");
     if (fundsEl) fundsEl.textContent = `₹${this.availableFunds.toFixed(2)}`;
@@ -367,6 +439,25 @@ class QuantDeskPage {
           this.evaluatePolicy(btn.dataset.ctx, this.availableFunds, this.elapsedCooldownMin);
         };
       });
+    }
+
+    if (exposureBar) {
+      const totals = { NIFTY: 0, BANKNIFTY: 0, SENSEX: 0 };
+      for (const o of [...this.stagedOrders, ...this.committedOrders]) {
+        const u = String(o.context || "").split("~")[0];
+        if (Object.hasOwn(totals, u)) totals[u] += Number(o.commitment || 0);
+      }
+      const base = Math.max(100000, this.availableFunds + totals.NIFTY + totals.BANKNIFTY + totals.SENSEX);
+      const segs = [
+        { k: "NIFTY", v: totals.NIFTY, cls: "exp-nifty" },
+        { k: "BANKNIFTY", v: totals.BANKNIFTY, cls: "exp-bnf" },
+        { k: "SENSEX", v: totals.SENSEX, cls: "exp-sensex" },
+      ];
+      const usedPct = (((totals.NIFTY + totals.BANKNIFTY + totals.SENSEX) / base) * 100).toFixed(1);
+      exposureBar.innerHTML = `
+        <div class="exp-head"><span>Portfolio Exposure (Staged + Committed)</span><strong>${usedPct}% allocated</strong></div>
+        <div class="exp-track">${segs.map((s) => `<span class="exp-seg ${s.cls}" style="width:${((s.v / base) * 100).toFixed(2)}%" title="${s.k}: ₹${s.v.toFixed(0)}"></span>`).join("")}</div>
+        <div class="exp-legend">${segs.map((s) => `<span><i class="exp-dot ${s.cls}"></i>${s.k}: ₹${s.v.toFixed(0)}</span>`).join("")}<span>Cash: ₹${this.availableFunds.toFixed(0)}</span></div>`;
     }
 
     if (evalCard && this.lastEvaluation) {
@@ -456,8 +547,8 @@ if (typeof document !== "undefined") {
     });
     document.getElementById("btnVerifyChain")?.addEventListener("click", () => App.page.verifyReceipts());
     document.getElementById("btnTamperTest")?.addEventListener("click", () => App.page.simulateTamperCheck());
-    document.getElementById("btnExportLedger")?.addEventListener("click", () => {
-      const payload = JSON.stringify(App.page.exportLedgerPayload(), null, 2);
+    document.getElementById("btnExportLedger")?.addEventListener("click", async () => {
+      const payload = JSON.stringify(await App.page.exportLedgerPayload(), null, 2);
       const blob = new Blob([payload], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -467,6 +558,26 @@ if (typeof document !== "undefined") {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
+    });
+
+    const syncStress = () => {
+      const km = Number(document.getElementById("kellyMultSelect")?.value ?? 1);
+      const hc = Number(document.getElementById("haircutSlider")?.value ?? 0);
+      const sl = Number(document.getElementById("slippageSlider")?.value ?? 0);
+      const hcLbl = document.getElementById("haircutVal");
+      const slLbl = document.getElementById("slippageVal");
+      if (hcLbl) hcLbl.textContent = `${hc > 0 ? "+" : ""}${hc}%`;
+      if (slLbl) slLbl.textContent = `${sl} bps`;
+      App.page.setStressParams(km, hc, sl);
+    };
+    document.getElementById("kellyMultSelect")?.addEventListener("change", syncStress);
+    document.getElementById("haircutSlider")?.addEventListener("input", syncStress);
+    document.getElementById("slippageSlider")?.addEventListener("input", syncStress);
+
+    document.getElementById("btnEvalCustom")?.addEventListener("click", () => {
+      const raw = document.getElementById("customReturnsInput")?.value || "";
+      const res = App.page.evaluateLocalCsv(raw);
+      if (!res.ok) alert(`Invalid return series: ${res.reason}`);
     });
     document.getElementById("btnResetSandbox")?.addEventListener("click", () => {
       if (confirm("Reset paper sandbox wallet, blotter, and SHA-256 receipts?")) {
