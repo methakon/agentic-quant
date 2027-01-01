@@ -231,6 +231,46 @@ class QuantDeskPage {
     return this.lastChainCheck;
   }
 
+  exportLedgerPayload() {
+    return {
+      schema: "agentic-quant-audit-ledger/v1",
+      exportedAt: new Date().toISOString(),
+      mode: "PAPER_SANDBOX_ONLY",
+      genesisHash: GENESIS_HASH,
+      tipHash: this.auditReceipts.length
+        ? this.auditReceipts[this.auditReceipts.length - 1].hash
+        : GENESIS_HASH,
+      receipts: this.auditReceipts.map((r) => ({ ...r })),
+    };
+  }
+
+  async simulateTamperCheck() {
+    const sample = this.auditReceipts.length
+      ? this.auditReceipts.map((r) => ({ ...r }))
+      : [
+          await (async () => {
+            const base = {
+              prevHash: GENESIS_HASH,
+              batchId: "PAPER-DEMO",
+              committedAmount: 2543.5,
+              remainingFunds: 97456.5,
+              version: 2,
+              orders: [{ context: "NIFTY~CE~UP~DTE1", lots: 1, quantity: 25, commitment: 2543.5 }],
+              traderNote: "tamper self-test",
+            };
+            return { ...base, hash: await computeReceiptHash(GENESIS_HASH, base) };
+          })(),
+        ];
+    sample[0] = { ...sample[0], committedAmount: Number((sample[0].committedAmount + 0.01).toFixed(2)) };
+    const result = await verifyAuditChain(sample);
+    this.lastChainCheck = {
+      ...result,
+      simulatedTamper: true,
+    };
+    this.render();
+    return this.lastChainCheck;
+  }
+
   _renderOosChart() {
     const svg = document.getElementById("oosChart");
     if (!svg) return;
@@ -369,10 +409,15 @@ class QuantDeskPage {
       }
     }
     if (auditStatus && this.lastChainCheck) {
-      auditStatus.textContent = this.lastChainCheck.valid
-        ? `Chain VALID (${this.lastChainCheck.count} receipt(s) verified via Web Crypto SHA-256)`
-        : `TAMPER DETECTED at #${this.lastChainCheck.brokenAt + 1}: ${this.lastChainCheck.reason}`;
-      auditStatus.className = this.lastChainCheck.valid ? "audit-ok" : "audit-bad";
+      if (this.lastChainCheck.simulatedTamper && !this.lastChainCheck.valid) {
+        auditStatus.textContent = `Tamper test PASSED: simulated +₹0.01 edit caught at #${this.lastChainCheck.brokenAt + 1} (${this.lastChainCheck.reason}). Real ledger untouched.`;
+        auditStatus.className = "audit-ok";
+      } else {
+        auditStatus.textContent = this.lastChainCheck.valid
+          ? `Chain VALID (${this.lastChainCheck.count} receipt(s) verified via Web Crypto SHA-256)`
+          : `TAMPER DETECTED at #${this.lastChainCheck.brokenAt + 1}: ${this.lastChainCheck.reason}`;
+        auditStatus.className = this.lastChainCheck.valid ? "audit-ok" : "audit-bad";
+      }
     }
 
     this._renderOosChart();
@@ -410,6 +455,19 @@ if (typeof document !== "undefined") {
       if (!res.ok) alert(`Refused: ${res.reason}`);
     });
     document.getElementById("btnVerifyChain")?.addEventListener("click", () => App.page.verifyReceipts());
+    document.getElementById("btnTamperTest")?.addEventListener("click", () => App.page.simulateTamperCheck());
+    document.getElementById("btnExportLedger")?.addEventListener("click", () => {
+      const payload = JSON.stringify(App.page.exportLedgerPayload(), null, 2);
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "agentic-quant-audit-ledger.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
     document.getElementById("btnResetSandbox")?.addEventListener("click", () => {
       if (confirm("Reset paper sandbox wallet, blotter, and SHA-256 receipts?")) {
         App.page.resetSandbox();

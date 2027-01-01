@@ -6,6 +6,7 @@
   <title>Agentic Quant Desk — Open Agentic Web</title>
   <link rel="stylesheet" href="styles.css" />
   <script type="module" src="trust-badge.js"></script>
+  <script type="module" src="self-check-lab.js"></script>
   <script type="module" src="script.js"></script>
   <script type="module" src="site.js"></script>
 </head>
@@ -88,9 +89,13 @@
     <section class="card">
       <div class="card-head">
         <h2>SHA-256 Hash-Chained Audit Ledger</h2>
-        <button id="btnVerifyChain" class="sec btn-sm" type="button">Verify Audit Chain</button>
+        <div class="btn-group">
+          <button id="btnVerifyChain" class="sec btn-sm" type="button">Verify Chain</button>
+          <button id="btnTamperTest" class="sec btn-sm" type="button">Simulate 1-Byte Tamper</button>
+          <button id="btnExportLedger" class="sec btn-sm" type="button">Export JSON</button>
+        </div>
       </div>
-      <p id="auditStatus" class="card-note">Every committed paper allocation chains to the previous SHA-256 digest in browser memory.</p>
+      <p id="auditStatus" class="card-note">Every committed paper allocation chains to the previous SHA-256 digest. Export JSON and verify offline with <code>node kit/verify-receipt.mjs ledger.json</code>.</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Batch</th><th>Amount</th><th>Prev Hash</th><th>Receipt SHA-256</th></tr></thead>
@@ -98,6 +103,8 @@
         </table>
       </div>
     </section>
+
+    <quant-self-check-lab></quant-self-check-lab>
 
     <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
       <h2 id="assistant-heading">Ask Agentic Quant Desk (BYOK Multi-Agent)</h2>

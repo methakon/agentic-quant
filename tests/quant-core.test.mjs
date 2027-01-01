@@ -1,5 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
 
 import {
   CONTEXT_PRIORS,
@@ -11,6 +16,8 @@ import {
   verifyAuditChain,
 } from "../quant-core.js";
 import { registerActions } from "../bridge/bridge-actions.js";
+
+const execFileAsync = promisify(execFile);
 
 test("OOS-activated NIFTY CE returns positive Kelly optimum within funds", () => {
   const res = evaluateContext("NIFTY~CE~UP~DTE1", 100000, 35);
@@ -85,4 +92,35 @@ test("Cross-origin bridge exposes only read-only actions to * and executes clean
   const evalOut = registered[1].execute({ context: "NIFTY~CE~UP~DTE1" });
   assert.equal(evalOut.ok, true);
   assert.equal(evalOut.approved, true);
+});
+
+test("Offline CLI verifier passes intact ledger and rejects tampered ledger", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "aq-verify-"));
+  try {
+    const base = {
+      prevHash: GENESIS_HASH,
+      batchId: "PAPER-CLI1",
+      committedAmount: 2543.5,
+      remainingFunds: 97456.5,
+      version: 2,
+      orders: [{ context: "NIFTY~CE~UP~DTE1", lots: 1, quantity: 25, commitment: 2543.5 }],
+      traderNote: "cli test",
+    };
+    const r1 = { ...base, hash: await computeReceiptHash(GENESIS_HASH, base) };
+    const goodPath = join(dir, "good.json");
+    const badPath = join(dir, "bad.json");
+    const verifier = new URL("../kit/verify-receipt.mjs", import.meta.url).pathname;
+
+    await writeFile(goodPath, JSON.stringify({ schema: "agentic-quant-audit-ledger/v1", tipHash: r1.hash, receipts: [r1] }));
+    const { stdout } = await execFileAsync(process.execPath, [verifier, goodPath]);
+    assert.match(stdout, /PASS: 1 receipt/);
+
+    await writeFile(badPath, JSON.stringify({ schema: "agentic-quant-audit-ledger/v1", tipHash: r1.hash, receipts: [{ ...r1, committedAmount: 2543.51 }] }));
+    await assert.rejects(
+      () => execFileAsync(process.execPath, [verifier, badPath]),
+      (err) => err.code === 1 && /DIGEST_TAMPER_DETECTED/.test(err.stderr)
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

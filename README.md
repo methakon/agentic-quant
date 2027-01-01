@@ -23,11 +23,11 @@ A **paper-trading-only**, browser-executed **two-agent Open Agentic Website** co
   - **`policy_risk_analyst`** *(specialist sub-agent)*: read-only walk-forward OOS prior, Kelly sizing & cooldown analyst.
 - **Working Stateless Cross-Origin Action Bridge (`bridge/bridge-actions.js`):**
   - Shares `get_site_state` and `evaluate_policy` with **every origin (`callerOrigins: ["*"]`)** using a pure DOM-free core (`quant-core.js`). Irreversible commits remain strictly local with mandatory browser confirmation.
-- **Web Crypto SHA-256 Trust & Audit Ledger (`trust-badge.js`):**
+- **Web Crypto SHA-256 Trust & Audit Ledger (`trust-badge.js` + `kit/verify-receipt.mjs`):**
   - `<quant-trust-badge>` verifies live SHA-256 fingerprints of `agent-manifest.json` and `quant_desk.network.json` in the browser.
-  - Every committed paper allocation appends a **SHA-256 hash-chained receipt** with 1-click tamper detection.
-- **Zero-Key Visual Quant Workbench:**
-  - Inline SVG **OOS Log-Growth Bar Chart**, **Fee-Aware Kelly Curve**, structured Policy Decision Card, `localStorage` persistence, and 1-click multi-agent sample prompt chips.
+  - Every committed paper allocation appends a **SHA-256 hash-chained receipt** with 1-click **Verify Chain**, **Simulate 1-Byte Tamper**, **Export JSON**, and offline CLI verification (`node kit/verify-receipt.mjs ledger.json`).
+- **Zero-Key Visual Quant Workbench & 6-Check Self-Check Lab (`self-check-lab.js`):**
+  - Inline SVG **OOS Log-Growth Bar Chart**, **Fee-Aware Kelly Curve**, structured Policy Decision Card, `localStorage` persistence, 1-click multi-agent sample prompt chips, and an expandable **Open Agentic Web 6-Check Self-Check Lab** verifying live manifest, topology, bridge, SHA-256 digests, audit chain, and sandbox isolation.
 
 ## Verify & Run Locally
 ```bash
